@@ -1,41 +1,41 @@
 <template>
-  <ejs-listview id='element' ref='list' :fields='fields' height="100%" :select='onSelect'></ejs-listview>
+  <el-table :data="tableData" highlight-current-row height="100%" style="width: 100%;" @row-click="onSelect">
+    <el-table-column prop="filename" label="图名" width="700" />
+    <el-table-column prop="size" label="大小" />
+  </el-table>
+
 </template>
 
 <script setup lang="ts">
 const emit = defineEmits(['openFile'])
-import { ListViewComponent as EjsListview, SelectEventArgs } from "@syncfusion/ej2-vue-lists";
-import { ref, onMounted, useTemplateRef } from 'vue'
-import { UploadService, rpcImpl } from "sgcad";
-const list= useTemplateRef('list')
+import { ElTable, ElTableColumn } from 'element-plus';
+import { onMounted, ref } from 'vue'
+import { UploadService, rpcImpl, DwgGzDrawingList } from "sgcad";
+
+type DrawingRow = {
+  filename: string
+  size: number
+  sha256: string
+}
+
+const tableData = ref<DrawingRow[]>([])
 
 onMounted(async () => {
   const upload = new UploadService(rpcImpl, false, false);
   const response = await upload.getDrawings({});
-
-  list.value.addItem(response.drawings);
+  response.drawings.forEach((drawing: DwgGzDrawingList) => {
+    tableData.value.push({ filename: drawing.filename, size: 0, sha256: drawing.sha256 })
+  })
 })
 
 
-const fields = { text: 'filename', id: 'sha256' };
-
-const onSelect = (args:SelectEventArgs) => {
-  console.log(args.data.sha256)
-  const drawingName = args.data.sha256 
+const onSelect = (row: DrawingRow | null) => {
+  if (!row) return
+  const drawingName = row.sha256
   const file = new File([""], drawingName)
-  const originalFileName = args.data.filename
+  const originalFileName = row.filename
   emit('openFile', file, originalFileName)
-  list.value.unselectItem()
-};
+}
 
 </script>
-<style>
-.e-listview .e-list-item {
-  /* text-align: center; */
-  color: black;
-  /* height: 100px; */
-  /* background-color: rgb(255, 255, 255); */
-}
-</style>
-
-//https://ej2.syncfusion.com/vue/documentation/listview/customizing-templates
+<style></style>

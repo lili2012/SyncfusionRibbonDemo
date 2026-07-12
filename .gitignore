@@ -24,3 +24,5 @@ dist-ssr
 *.sw?
 *.tsbuildinfo
 public/dwg
+auto-imports.d.ts
+components.d.ts

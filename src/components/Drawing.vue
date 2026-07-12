@@ -1,15 +1,16 @@
 <template>
-  <div id="parent" ref='ParentInstance'>
-
-    <ejs-tab swipeMode='None' class="content" id="innertab" ref='TabInstance' heightAdjustMode="Fill"
-      overflowMode='Scrollable' headerPlacement="Bottom" cssClass="e-fill" :showCloseButton=false>
-    </ejs-tab>
-    <!-- <Teleport to=".e-tab .e-content > .e-item.e-active">
-      <div class="modal">
-        <p>Hello from the modal!</p>
-        <button>Close</button>
-      </div>
-    </Teleport> -->
+  <div class="drawing-shell" v-loading="loading" >
+    <el-tabs v-model="activeName" class="drawing" tab-position="bottom">
+    <el-tab-pane v-for="tab in viewTabs"
+        :key="tab.name"
+        :label="tab.name"
+        :name="tab.name"
+        :closable=false
+        default-value=0
+      >
+      <View v-bind="tab.props" />
+    </el-tab-pane>
+    </el-tabs>
   </div>
 </template>
 <script setup lang="ts">
@@ -17,42 +18,37 @@ const props = defineProps<{
   file: File
 }>()
 
-import { TabComponent as EjsTab } from "@syncfusion/ej2-vue-navigations";
+import { ElTabs, ElTabPane, vLoading } from 'element-plus';
 import { FetchDrawing } from "../utils/FetchDrawing";
-import { useTemplateRef, type App, onMounted, onBeforeUnmount } from "vue";
-import { SGDb, cad, useProgressStore } from "sgcad"
-import { hideSpinner, createSpinner, showSpinner } from '@syncfusion/ej2-vue-popups';
-import { createApp, h,ref } from 'vue'
+import { type App, onMounted, onBeforeUnmount } from "vue";
+import { SGDb, cad, useProgressStore, type Db, SGBlock } from "sgcad"
+import { ref } from 'vue'
 
 import View from './View.vue';
+import {ViewProps} from "./ViewProps"
 import { cosDownload } from "@/utils/Cos"
 import { fileUpload } from "@/utils/FileUpload"
-//import { useUserStore } from "sgcad";
-const TabInstance = useTemplateRef('TabInstance')
-const ParentInstance = useTemplateRef('ParentInstance')
+const loading = ref(true)
+const activeName = ref('')
+
 let aborter: AbortController | null = null;
-const appMap = new Map<HTMLDivElement, App>()
+
 const progressStore = useProgressStore()
 const backgroundColor = ref('black')
-const getViewContent = (props) => {
-  const container = document.createElement('div');
-  const app = createApp({
-    render() {
-      return h(View, props);
-    }
-  });
-  app.mount(container);
-
-  appMap.set(container, app)
-  return container;
+interface ViewTab{
+  name: string,
+  props: ViewProps
 }
+const viewTabs = ref<ViewTab[]>([])
 
+
+const addViewTab = (viewTab: ViewTab) => {
+
+  viewTabs.value.push(viewTab)
+}
 
 onMounted(async () => {
   progressStore.percent = 0
-  const tabObj = TabInstance.value!.ej2Instances;
-  tabObj.animation.previous.effect = 'None'
-  tabObj.animation.next.effect = 'None'
   //const userStore = useUserStore()
   //await waitUntil(() => userStore.user !== "");
   const file = props.file
@@ -82,28 +78,20 @@ onMounted(async () => {
 
 
   const n = layouts.length
-  const items = []
   for (let i = 0; i < n; i++) {
     const layout = layouts[i]
     const blockid = layout.paperSpaceId
     const block = blockTable.getById(blockid)
     if (block) {
       const name = layout.name
-      let isModel = false
-      if (i === 0) {
-        isModel = true
-      }
-
-      const props = { db: sgdb, block, isModel: i === 0, backgroundColor: backgroundColor.value};
-
-      const item = { header: { text: name }, content: getViewContent(props) };
-      items.push(item)
+      const props = { db: sgdb, block, isModel: i === 0, backgroundColor: backgroundColor.value };
+      viewTabs.value.push({name, props})
     }
   }
-
-  tabObj.addTab(items);
-  //tabObj.select(1)
-  //drawingHideSpinner()
+  if (viewTabs.value.length > 0) {
+    activeName.value = viewTabs.value[0].name
+  }
+  loading.value = false;
 });
 
 
@@ -111,25 +99,20 @@ onMounted(async () => {
 progressStore.$subscribe((mutation, state) => {
   const percent = state.percent
   if (percent === 0) {
-    createSpinner({
-      target: ParentInstance.value!,
-      type: 'Fabric'
-    });
+    loading.value = true
   }
 
-  showSpinner(ParentInstance.value!);
-
-  if(percent === 100){
-    hideSpinner(ParentInstance.value!);
+  if (percent === 100) {
+    loading.value = false
   }
 })
 
 onBeforeUnmount(() => {
-  for (const [element, app] of appMap) {
-    app.unmount()
-    element.remove()
-  }
-  appMap.clear()
+  // for (const [element, app] of appMap) {
+  //   app.unmount()
+  //   element.remove()
+  // }
+  // appMap.clear()
 
 
 })
@@ -152,95 +135,52 @@ onBeforeUnmount(() => {
 // }
 </script>
 
-<style>
-@import "@syncfusion/ej2-base/styles/fabric-dark.css";
-@import "@syncfusion/ej2-vue-buttons/styles/fabric-dark.css";
-@import "@syncfusion/ej2-vue-popups/styles/fabric-dark.css";
-@import "@syncfusion/ej2-vue-splitbuttons/styles/fabric-dark.css";
-@import "@syncfusion/ej2-vue-inputs/styles/fabric-dark.css";
-@import "@syncfusion/ej2-vue-lists/styles/fabric-dark.css";
-@import "@syncfusion/ej2-vue-dropdowns/styles/fabric-dark.css";
-@import "@syncfusion/ej2-vue-navigations/styles/fabric-dark.css";
-@import "@syncfusion/ej2-vue-ribbon/styles/fabric-dark.css";
-@import "@syncfusion/ej2-icons/styles/fabric.css";
-
-.e-tab .e-tab-header .e-toolbar-item.withoutIcon span.e-icons.e-close-icon {
-  display: none;
-}
-
-.e-tab .e-tab-header {
-  background-color: #333232;
-}
-
-.e-tab.e-fill .e-tab-header {
-  border-bottom: 10px;
-  border-top: 1px Solid #0074cc;
-}
-
-.e-tab .e-content .e-item {
-  color: black;
-  font-size: 20px;
-}
-
-.e-ribbon.e-rbn .e-ribbon-tab .e-tab-header .e-toolbar-item.e-active .e-tab-wrap .e-tab-text {
-  color: white;
-}
-
-.e-ribbon.e-rbn .e-ribbon-tab .e-tab-header .e-indicator {
-  background: #0074cc;
-}
-</style>
-
-
 <style scoped>
-#parent {
-  height: 100%;
+.drawing-shell {
+  position: relative;
   width: 100%;
-  background-color: v-bind(backgroundColor);
+  height: 100%;
+  overflow-y: hidden;
 }
 
-.ribbonTemplate {
+.drawing {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.drawing :deep(.el-tabs__content) {
+  flex: 1;
+  overflow: hidden;
+}
+
+.drawing :deep(.el-tabs__header) {
+  margin-top: 0px;
+}
+
+.tab-pane-content {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+}
+
+.drawing-shell :deep(.el-loading-mask) {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
+  z-index: 9999;
 }
-
-.ribbonTemplate.Large {
-  flex-direction: column;
-}
-
-.ribbonTemplate.Large .e-icons {
-  font-size: 35px;
-}
-
-.ribbonTemplate.Medium .e-icons,
-.ribbonTemplate.Small .e-icons {
-  font-size: 20px;
-  margin: 15px 5px;
-}
-
-.ribbonTemplate.Small .text {
-  display: none;
-}
-
-.font-group .e-ribbon-group-content {
+.drawing-shell :deep(.el-loading-spinner) {
+  display: flex;
+  align-items: center;
   justify-content: center;
-}
 
-.e-add-icon::before {
-  content: '\e823';
 }
-
-.header {
-  flex: 0 1 auto;
+.pane-content {
+  width: 100%;
+  height: 100%;
 }
-
-.content {
-  flex: 1 1 auto;
-}
-
-/* .e-tab .e-tab-header:not(.e-vertical) .e-indicator, .e-tab .e-tab-header.e-vertical .e-indicator {
-    transition: none;
-} */
 </style>

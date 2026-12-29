@@ -43,7 +43,7 @@ import IntroPage from './IntroPage.vue'
 import Drawing from './Drawing.vue'
 import { useViewStore } from 'sgcad'
 import { getCurrViewport,CommandStack } from "sgcad"
-
+import { useFileDialog } from '@vueuse/core'
 /**
  * @component App
  * @description
@@ -1463,10 +1463,25 @@ const openLocalDrawing = () => {
   const file = new File([""], drawingName)
   addDrawingTab(file, drawingName)
 }
+const { files, open, reset, onCancel, onChange } = useFileDialog({
+  accept: '.dwg,.dxf', // Set to accept only image files
+  directory: false, // Select directories instead of files if set true
+  multiple: false,
+})
+
+onChange((files) => {
+  const file = files?.item(0)
+  if (file) {
+    addDrawingTab(file, file.name)
+    reset()
+  }
+
+})
+
 
 const fileMenuItems = computed(() => [
   { id: 'new', label: translate('New') ?? 'New' },
-  { id: 'open', label: translate('Open') ?? 'Open' },
+  { id: 'open', label: translate('Open') ?? 'Open' , onClick:open},
   { id: 'openlocal', label: translate('Open Local') ?? '打开文件-本地测试用', onClick:openLocalDrawing },
   { id: 'save', label: translate('Save') ?? 'Save' },
 ])

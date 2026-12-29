@@ -84,6 +84,7 @@ export async function cosUpload(arrayBuffer: ArrayBuffer, fileName: string, sha2
     Body: buffer,
     Headers: {
       'x-cos-meta-name':encodeURIComponent(fileName),
+      'x-cos-meta-size':String(arrayBuffer.byteLength),
     },
     SliceSize: 1024 * 1024, // 大于1mb才进行分块上传
     onTaskReady: (tid) => {
@@ -102,7 +103,7 @@ export async function cosUpload(arrayBuffer: ArrayBuffer, fileName: string, sha2
 
   if (result?.statusCode === 200) {
     const upload = new UploadService(rpcImpl, false, false);
-    const response = await upload.uploadDwg({ filename: fileName, sha256 });
+    const response = await upload.uploadDwg({ filename: fileName,fileSize:arrayBuffer.byteLength, sha256 });
     const pbfile = response.filename
     return pbfile
   }

@@ -14,17 +14,27 @@ import { UploadService, rpcImpl, DwgGzDrawingList } from "sgcad";
 
 type DrawingRow = {
   filename: string
-  size: number
+  size: string
   sha256: string
 }
 
 const tableData = ref<DrawingRow[]>([])
+function bytesForHuman(bytes: number): string {
+    let units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB']
 
+    let i = 0
+    
+    for (i; bytes > 1024; i++) {
+        bytes /= 1024;
+    }
+
+    return bytes.toFixed(1) + ' ' + units[i]
+}
 onMounted(async () => {
   const upload = new UploadService(rpcImpl, false, false);
   const response = await upload.getDrawings({});
   response.drawings.forEach((drawing: DwgGzDrawingList) => {
-    tableData.value.push({ filename: drawing.filename, size: 0, sha256: drawing.sha256 })
+    tableData.value.push({ filename: drawing.filename, size: bytesForHuman(drawing.fileSize), sha256: drawing.sha256 })
   })
 })
 

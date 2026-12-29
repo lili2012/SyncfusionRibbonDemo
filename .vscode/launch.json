@@ -13,6 +13,7 @@
             "enableContentValidation": false,
             "sourceMapPathOverrides": {
                 "SGCAD:/*":"${workspaceFolder}/../SGCAD/*",
+                "ribbon:/*":"${workspaceFolder}/../ribbon/*",
             }
         }
     ]

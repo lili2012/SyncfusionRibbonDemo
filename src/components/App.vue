@@ -41,6 +41,9 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import { faPlus } from '@fortawesome/free-solid-svg-icons';
 import IntroPage from './IntroPage.vue'
 import Drawing from './Drawing.vue'
+import { useViewStore } from 'sgcad'
+import { getCurrViewport,CommandStack } from "sgcad"
+
 /**
  * @component App
  * @description
@@ -67,6 +70,7 @@ import Drawing from './Drawing.vue'
  * />
  * ```
  */
+const viewStore = useViewStore()
 const layout = ref<RibbonLayout>('classic')
 const minimized = ref(false)
 const activeTab = ref('home')
@@ -100,15 +104,19 @@ const isVisualStyleGalleryCollapsed = computed(() => viewportWidth.value < 980)
 //   'visual-style-analysis',
 // ]
 
+// Localizes a ribbon string via the active language.
+const t = (text: string): string => translate(text) ?? text
+
 // Sample ribbon schema that demonstrates common item types, priorities and overflow rules.
-const baseTabs: RibbonTabModel[] = [
+// Reactive state and Pinia values can be read directly inside this computed.
+const tabs = computed<RibbonTabModel[]>(() => [
   {
     id: 'home',
-    title: 'Home',
+    title: t('Home'),
     groups: [
       {
         id: 'draw',
-        title: 'Draw',
+        title: t('Draw'),
         orientation: 'row',
         enableGroupOverflow: false,
         priority: 1,
@@ -143,52 +151,52 @@ const baseTabs: RibbonTabModel[] = [
               {
                 id: 'draw-line',
                 type: 'button',
-                label: 'Line',
+                label: t('Line'),
                 size: 'large',
-                props: { icon: Minus },
+                props: { icon: Minus, onClick: () => { CommandStack.execute("line")} },
               },
               {
                 id: 'draw-polyline',
                 type: 'button',
-                label: 'Polyline',
+                label: t('Polyline'),
                 size: 'large',
                 props: { icon: Connection },
               },
               {
                 id: 'draw-circle',
                 type: 'dropdown',
-                label: 'Circle',
+                label: t('Circle'),
                 size: 'large',
                 props: {
                   icon: CirclePlus,
                   options: [
                     {
-                      label: 'Center, Radius',
+                      label: t('Center, Radius'),
                       value: 'circle-center-radius',
                       icon: CirclePlus,
                     },
                     {
-                      label: 'Center, Diameter',
+                      label: t('Center, Diameter'),
                       value: 'circle-center-diameter',
                       icon: Aim,
                     },
                     {
-                      label: '2-Point',
+                      label: t('2-Point'),
                       value: 'circle-two-point',
                       icon: Connection,
                     },
                     {
-                      label: '3-Point',
+                      label: t('3-Point'),
                       value: 'circle-three-point',
                       icon: DataLine,
                     },
                     {
-                      label: 'Tangent, Tangent, Radius',
+                      label: t('Tangent, Tangent, Radius'),
                       value: 'circle-tan-tan-radius',
                       icon: Operation,
                     },
                     {
-                      label: 'Tangent, Tangent, Tangent',
+                      label: t('Tangent, Tangent, Tangent'),
                       value: 'circle-tan-tan-tan',
                       icon: MagicStick,
                     },
@@ -205,30 +213,30 @@ const baseTabs: RibbonTabModel[] = [
               {
                 id: 'draw-rectangle',
                 type: 'dropdown',
-                tooltip: 'Rectangle',
+                tooltip: t('Rectangle'),
                 hideLabel: true,
                 size: 'small',
                 props: {
                   icon: FullScreen,
                   options: [
                     {
-                      label: 'Rectangle',
+                      label: t('Rectangle'),
                       value: 'rectangle',
                       icon: FullScreen,
                     },
                     {
-                      label: '2-Point Rectangle',
+                      label: t('2-Point Rectangle'),
                       value: 'rectangle-two-point',
                       icon: Crop,
                     },
-                    { label: 'Polygon', value: 'polygon', icon: EditPen },
+                    { label: t('Polygon'), value: 'polygon', icon: EditPen },
                   ],
                 },
               },
               {
                 id: 'draw-ellipse',
                 type: 'button',
-                tooltip: 'Ellipse',
+                tooltip: t('Ellipse'),
                 hideLabel: true,
                 size: 'small',
                 props: { icon: Aim },
@@ -236,7 +244,7 @@ const baseTabs: RibbonTabModel[] = [
               {
                 id: 'draw-hatch',
                 type: 'button',
-                tooltip: 'Hatch',
+                tooltip: t('Hatch'),
                 hideLabel: true,
                 size: 'small',
                 props: { icon: MagicStick },
@@ -247,7 +255,7 @@ const baseTabs: RibbonTabModel[] = [
       },
       {
         id: 'clipboard',
-        title: 'Clipboard',
+        title: t('Clipboard'),
         orientation: 'column',
         enableGroupOverflow: true,
         priority: 10,
@@ -261,7 +269,7 @@ const baseTabs: RibbonTabModel[] = [
               {
                 id: 'paste',
                 type: 'button',
-                label: 'Paste',
+                label: t('Paste'),
                 size: 'large',
                 keyTip: 'V',
                 props: { icon: Files },
@@ -276,15 +284,16 @@ const baseTabs: RibbonTabModel[] = [
               {
                 id: 'cut',
                 type: 'button',
-                label: 'Cut',
+                label: t('Cut'),
                 size: 'small',
                 keyTip: 'X',
-                props: { icon: Scissor },
+                props: { icon: Scissor,onClick: () => { CommandStack.execute("move")}, },
+                
               },
               {
                 id: 'copy',
                 type: 'button',
-                label: 'Copy',
+                label: t('Copy'),
                 size: 'small',
                 keyTip: 'C',
                 props: { icon: CopyDocument },
@@ -292,7 +301,7 @@ const baseTabs: RibbonTabModel[] = [
               {
                 id: 'format-painter',
                 type: 'button',
-                label: 'Format Painter',
+                label: t('Format Painter'),
                 size: 'small',
                 keyTip: 'FP',
                 props: { icon: Brush },
@@ -303,7 +312,7 @@ const baseTabs: RibbonTabModel[] = [
       },
       {
         id: 'font',
-        title: 'Font',
+        title: t('Font'),
         orientation: 'row',
         priority: 20,
         collections: [
@@ -314,33 +323,33 @@ const baseTabs: RibbonTabModel[] = [
               {
                 id: 'font-family',
                 type: 'comboBox',
-                label: 'Font Family',
+                label: t('Font Family'),
                 keyTip: 'FF',
                 props: {
                   options: [
-                    { label: 'Cambria', value: 'cambria' },
-                    { label: 'Calibri', value: 'calibri' },
-                    { label: 'Arial', value: 'arial' },
+                    { label: t('Cambria'), value: 'cambria' },
+                    { label: t('Calibri'), value: 'calibri' },
+                    { label: t('Arial'), value: 'arial' },
                   ],
                 },
               },
               {
                 id: 'font-size',
                 type: 'comboBox',
-                label: 'Font Size',
+                label: t('Font Size'),
                 keyTip: 'FS',
                 props: {
                   options: [
-                    { label: '11', value: 11 },
-                    { label: '12', value: 12 },
-                    { label: '14', value: 14 },
+                    { label: t('11'), value: 11 },
+                    { label: t('12'), value: 12 },
+                    { label: t('14'), value: 14 },
                   ],
                 },
               },
               {
                 id: 'font-color',
                 type: 'colorPicker',
-                label: 'Font Color',
+                label: t('Font Color'),
                 keyTip: 'FC',
               },
             ],
@@ -349,7 +358,7 @@ const baseTabs: RibbonTabModel[] = [
       },
       {
         id: 'editing',
-        title: 'Editing',
+        title: t('Editing'),
         orientation: 'row',
         enableGroupOverflow: true,
         priority: 80,
@@ -366,16 +375,16 @@ const baseTabs: RibbonTabModel[] = [
                 props: {
                   options: [
                     {
-                      label: 'Find',
+                      label: t('Find'),
                       value: 'find',
                       icon: Search,
-                      tooltip: 'Find',
+                      tooltip: t('Find'),
                     },
                     {
-                      label: 'Replace',
+                      label: t('Replace'),
                       value: 'replace',
                       icon: EditPen,
-                      tooltip: 'Replace',
+                      tooltip: t('Replace'),
                     },
                   ],
                 },
@@ -383,12 +392,12 @@ const baseTabs: RibbonTabModel[] = [
               {
                 id: 'select',
                 type: 'dropdown',
-                label: 'Select',
+                label: t('Select'),
                 props: {
                   icon: Pointer,
                   options: [
-                    { label: 'Select All', value: 'all' },
-                    { label: 'Select Objects', value: 'objects' },
+                    { label: t('Select All'), value: 'all' },
+                    { label: t('Select Objects'), value: 'objects' },
                   ],
                 },
               },
@@ -398,7 +407,7 @@ const baseTabs: RibbonTabModel[] = [
       },
       {
         id: 'layer',
-        title: 'Layer',
+        title: t('Layer'),
         enableGroupOverflow: true,
         priority: 90,
         collections: [
@@ -409,7 +418,7 @@ const baseTabs: RibbonTabModel[] = [
               {
                 id: 'layer-properties',
                 type: 'button',
-                label: 'Layer Properties',
+                label: t('Layer Properties'),
                 size: 'large',
                 props: {
                   icon: Brush,
@@ -428,17 +437,17 @@ const baseTabs: RibbonTabModel[] = [
                 id: 'layer-select',
                 type: 'comboBox',
                 size: 'small',
-                tooltip: 'Layer List',
+                tooltip: t('Layer List'),
                 props: {
                   width: 'full',
                   emitValueOnChange: true,
                   modelValue: 'layer-0',
                   options: [
-                    { label: '0', value: 'layer-0' },
-                    { label: 'Defpoints', value: 'layer-defpoints' },
-                    { label: 'Walls', value: 'layer-walls' },
-                    { label: 'Doors', value: 'layer-doors' },
-                    { label: 'Dimensions', value: 'layer-dimensions' },
+                    { label: t('0'), value: 'layer-0' },
+                    { label: t('Defpoints'), value: 'layer-defpoints' },
+                    { label: t('Walls'), value: 'layer-walls' },
+                    { label: t('Doors'), value: 'layer-doors' },
+                    { label: t('Dimensions'), value: 'layer-dimensions' },
                   ],
                 },
               },
@@ -452,34 +461,34 @@ const baseTabs: RibbonTabModel[] = [
                   buttonSize: 'small',
                   options: [
                     {
-                      label: '',
+                      label: t(''),
                       value: 'layer-off',
                       icon: Moon,
-                      tooltip: 'Layer Off',
+                      tooltip: t('Layer Off'),
                     },
                     {
-                      label: '',
+                      label: t(''),
                       value: 'layer-isolate',
                       icon: Aim,
-                      tooltip: 'Isolate',
+                      tooltip: t('Isolate'),
                     },
                     {
-                      label: '',
+                      label: t(''),
                       value: 'layer-freeze',
                       icon: Crop,
-                      tooltip: 'Freeze Layer',
+                      tooltip: t('Freeze Layer'),
                     },
                     {
-                      label: '',
+                      label: t(''),
                       value: 'layer-lock',
                       icon: Scissor,
-                      tooltip: 'Lock Layer',
+                      tooltip: t('Lock Layer'),
                     },
                     {
-                      label: 'Set Current',
+                      label: t('Set Current'),
                       value: 'layer-set-current',
                       icon: Position,
-                      tooltip: 'Set Current',
+                      tooltip: t('Set Current'),
                     },
                   ],
                 },
@@ -494,37 +503,87 @@ const baseTabs: RibbonTabModel[] = [
                   buttonSize: 'small',
                   options: [
                     {
-                      label: '',
+                      label: t(''),
                       value: 'layer-on',
                       icon: Sunny,
-                      tooltip: 'Layer On',
+                      tooltip: t('Layer On'),
                     },
                     {
-                      label: '',
+                      label: t(''),
                       value: 'layer-unisolate',
                       icon: Pointer,
-                      tooltip: 'Unisolate',
+                      tooltip: t('Unisolate'),
                     },
                     {
-                      label: '',
+                      label: t(''),
                       value: 'layer-thaw',
                       icon: MagicStick,
-                      tooltip: 'Thaw Layer',
+                      tooltip: t('Thaw Layer'),
                     },
                     {
-                      label: '',
+                      label: t(''),
                       value: 'layer-unlock',
                       icon: EditPen,
-                      tooltip: 'Unlock Layer',
+                      tooltip: t('Unlock Layer'),
                     },
                     {
-                      label: 'Layer Restore',
+                      label: t('Layer Restore'),
                       value: 'layer-restore',
                       icon: DataLine,
-                      tooltip: 'Layer Restore',
+                      tooltip: t('Layer Restore'),
                     },
                   ],
                 },
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'layer',
+        title: t('显示'),
+        enableGroupOverflow: true,
+        priority: 90,
+        collections: [
+          {
+            id: 'layer-left',
+            layout: 'row',
+            items: [
+              {
+                id: 'view',
+                type: 'buttonGroup',
+
+                props: {
+                  selection: 'single',
+                  options: [
+                    {
+                      label: t('2D'),
+                      value: '2D',
+                      tooltip: t('show view in 2D'),
+                      selected: viewStore.is2D,
+                      onClick: () => {
+                        const viewport = getCurrViewport()
+                        if (viewport) {
+                          viewport.show2d()
+
+                        }
+                      },
+                    },
+                    {
+                      label: t('3D'),
+                      value: '3D',
+                      tooltip: t('show view in 3D'),
+                      selected: !viewStore.is2D,
+                      onClick: () => {
+                        const viewport = getCurrViewport()
+                        if (viewport) {
+                          viewport.show3d()
+
+                        }
+                      },
+                    },
+                  ],
+                }
               },
             ],
           },
@@ -534,11 +593,11 @@ const baseTabs: RibbonTabModel[] = [
   },
   {
     id: 'custom',
-    title: 'Custom',
+    title: t('Custom'),
     groups: [
       {
         id: 'entity-properties',
-        title: 'Entity Properties',
+        title: t('Entity Properties'),
         orientation: 'row',
         width: 220,
         priority: 20,
@@ -554,6 +613,11 @@ const baseTabs: RibbonTabModel[] = [
                 size: 'small',
                 props: {
                   component: MlDemoColorDropdown,
+                  componentProps: {
+                    title: t('Color'),
+                    modelValue: entityColor.value,
+                    options: cadColorOptions.value,
+                  },
                 },
               },
               {
@@ -562,6 +626,11 @@ const baseTabs: RibbonTabModel[] = [
                 size: 'small',
                 props: {
                   component: MlDemoLineTypeDropdown,
+                  componentProps: {
+                    title: t('Line Type'),
+                    modelValue: entityLineType.value,
+                    options: cadLineTypeOptions.value,
+                  },
                 },
               },
               {
@@ -570,6 +639,11 @@ const baseTabs: RibbonTabModel[] = [
                 size: 'small',
                 props: {
                   component: MlDemoLineWeightDropdown,
+                  componentProps: {
+                    title: t('Line Weight'),
+                    modelValue: entityLineWeight.value,
+                    options: cadLineWeightOptions.value,
+                  },
                 },
               },
             ],
@@ -578,7 +652,7 @@ const baseTabs: RibbonTabModel[] = [
       },
       {
         id: 'pattern',
-        title: 'Pattern',
+        title: t('Pattern'),
         orientation: 'row',
         priority: 25,
         collections: [
@@ -589,10 +663,15 @@ const baseTabs: RibbonTabModel[] = [
               {
                 id: 'hatch-pattern',
                 type: 'custom',
-                label: 'Hatch Pattern',
+                label: t('Hatch Pattern'),
                 size: 'large',
                 props: {
                   component: MlDemoHatchButton,
+                  componentProps: {
+                    title: t('Hatch Pattern'),
+                    modelValue: hatchPattern.value,
+                    options: cadHatchOptions.value,
+                  },
                 },
               },
             ],
@@ -601,7 +680,7 @@ const baseTabs: RibbonTabModel[] = [
       },
       {
         id: 'modify',
-        title: 'Modify',
+        title: t('Modify'),
         orientation: 'row',
         priority: 30,
         width: 150,
@@ -614,8 +693,8 @@ const baseTabs: RibbonTabModel[] = [
               {
                 id: 'array-count',
                 type: 'inputNumber',
-                label: 'Array Count',
-                tooltip: 'Array Count',
+                label: t('Array Count'),
+                tooltip: t('Array Count'),
                 size: 'small',
                 props: {
                   width: 'full',
@@ -626,13 +705,14 @@ const baseTabs: RibbonTabModel[] = [
                   step: 1,
                   controlsPosition: 'right',
                   emitValueOnChange: true,
+                  modelValue: arrayCount.value,
                 },
               },
               {
                 id: 'array-spacing',
                 type: 'inputNumber',
-                label: 'Array Spacing',
-                tooltip: 'Array Spacing',
+                label: t('Array Spacing'),
+                tooltip: t('Array Spacing'),
                 size: 'small',
                 props: {
                   width: 'full',
@@ -642,13 +722,14 @@ const baseTabs: RibbonTabModel[] = [
                   step: 0.5,
                   precision: 1,
                   controlsPosition: 'right',
+                  modelValue: arraySpacing.value,
                 },
               },
               {
                 id: 'array-angle',
                 type: 'inputNumber',
-                label: 'Array Angle',
-                tooltip: 'Array Angle',
+                label: t('Array Angle'),
+                tooltip: t('Array Angle'),
                 size: 'small',
                 props: {
                   width: 'full',
@@ -657,6 +738,7 @@ const baseTabs: RibbonTabModel[] = [
                   min: -180,
                   max: 180,
                   step: 15,
+                  modelValue: arrayAngle.value,
                 },
               },
             ],
@@ -665,7 +747,7 @@ const baseTabs: RibbonTabModel[] = [
       },
       {
         id: 'styles',
-        title: 'Styles',
+        title: t('Styles'),
         orientation: 'row',
         priority: 35,
         collections: [
@@ -679,115 +761,117 @@ const baseTabs: RibbonTabModel[] = [
                 size: 'large',
                 props: {
                   inlineItemLimit: 4,
+                  modelValue: visualStyle.value,
+                  collapsed: isVisualStyleGalleryCollapsed.value,
                   categories: [
                     {
                       id: 'visual-styles',
-                      title: 'Visual Styles',
+                      title: t('Visual Styles'),
                       items: [
                         {
                           id: 'visual-style-clean',
-                          label: 'Clean',
+                          label: t('Clean'),
                           icon: Sunny,
                         },
                         {
                           id: 'visual-style-muted',
-                          label: 'Muted',
+                          label: t('Muted'),
                           icon: Moon,
                         },
                         {
                           id: 'visual-style-blueprint',
-                          label: 'Blueprint',
+                          label: t('Blueprint'),
                           icon: DataLine,
                         },
                         {
                           id: 'visual-style-presentation',
-                          label: 'Presentation',
+                          label: t('Presentation'),
                           icon: FullScreen,
                         },
                         {
                           id: 'visual-style-wireframe',
-                          label: 'Wireframe',
+                          label: t('Wireframe'),
                           icon: Connection,
                         },
                         {
                           id: 'visual-style-conceptual',
-                          label: 'Conceptual',
+                          label: t('Conceptual'),
                           icon: MagicStick,
                         },
                         {
                           id: 'visual-style-shaded',
-                          label: 'Shaded',
+                          label: t('Shaded'),
                           icon: Brush,
                         },
                         {
                           id: 'visual-style-realistic',
-                          label: 'Realistic',
+                          label: t('Realistic'),
                           icon: Aim,
                         },
                         {
                           id: 'visual-style-sketch',
-                          label: 'Sketch',
+                          label: t('Sketch'),
                           icon: EditPen,
                         },
                         {
                           id: 'visual-style-xray',
-                          label: 'X-Ray',
+                          label: t('X-Ray'),
                           icon: Search,
                         },
                         {
                           id: 'visual-style-section',
-                          label: 'Section',
+                          label: t('Section'),
                           icon: Crop,
                         },
                         {
                           id: 'visual-style-monochrome',
-                          label: 'Monochrome',
+                          label: t('Monochrome'),
                           icon: Operation,
                         },
                         {
                           id: 'visual-style-hidden-line',
-                          label: 'Hidden Line',
+                          label: t('Hidden Line'),
                           icon: Files,
                         },
                         {
                           id: 'visual-style-silhouette',
-                          label: 'Silhouette',
+                          label: t('Silhouette'),
                           icon: Pointer,
                         },
                         {
                           id: 'visual-style-edge-only',
-                          label: 'Edge Only',
+                          label: t('Edge Only'),
                           icon: Scissor,
                         },
                         {
                           id: 'visual-style-inspection',
-                          label: 'Inspection',
+                          label: t('Inspection'),
                           icon: Search,
                         },
                         {
                           id: 'visual-style-detail',
-                          label: 'Detail',
+                          label: t('Detail'),
                           icon: CopyDocument,
                         },
-                        { id: 'visual-style-flat', label: 'Flat', icon: Minus },
+                        { id: 'visual-style-flat', label: t('Flat'), icon: Minus },
                         {
                           id: 'visual-style-material',
-                          label: 'Material',
+                          label: t('Material'),
                           icon: Brush,
                         },
                         {
                           id: 'visual-style-shadowed',
-                          label: 'Shadowed',
+                          label: t('Shadowed'),
                           icon: Moon,
                         },
                         {
                           id: 'visual-style-clay',
-                          label: 'Clay',
+                          label: t('Clay'),
                           icon: CirclePlus,
                         },
                         {
                           id: 'visual-style-analysis',
-                          label: 'Analysis',
+                          label: t('Analysis'),
                           icon: DataLine,
                         },
                       ],
@@ -798,17 +882,18 @@ const baseTabs: RibbonTabModel[] = [
               {
                 id: 'inline-limit-demo-gallery',
                 type: 'gallery',
-                label: 'Inline limit demo',
+                label: t('Inline limit demo'),
                 size: 'large',
                 props: {
                   inlineItemLimit: 4,
+                  modelValue: inlineLimitDemoStyle.value,
                   categories: [
                     {
                       id: 'inline-limit-demo',
-                      title: '2 items, inline limit 4',
+                      title: t('2 items, inline limit 4'),
                       items: [
-                        { id: 'limit-demo-a', label: 'Option A', icon: Sunny },
-                        { id: 'limit-demo-b', label: 'Option B', icon: Moon },
+                        { id: 'limit-demo-a', label: t('Option A'), icon: Sunny },
+                        { id: 'limit-demo-b', label: t('Option B'), icon: Moon },
                       ],
                     },
                   ],
@@ -822,26 +907,26 @@ const baseTabs: RibbonTabModel[] = [
   },
   {
     id: 'share',
-    title: 'Share',
+    title: t('Share'),
     groups: [],
   },
   {
     id: 'ai',
-    title: 'AI',
+    title: t('AI'),
     groups: [],
   },
   {
     id: 'create-tools',
-    title: 'Create Object',
-    visible: false,
+    title: t('Create Object'),
+    visible: createContextOpen.value,
     contextual: true,
     contextualMode: 'exclusive',
-    contextualTitle: 'Creation Tools',
+    contextualTitle: t('Creation Tools'),
     contextualColor: '#5bb8a9',
     groups: [
       {
         id: 'create-options',
-        title: 'Create Options',
+        title: t('Create Options'),
         enableGroupOverflow: false,
         collections: [
           {
@@ -851,14 +936,14 @@ const baseTabs: RibbonTabModel[] = [
               {
                 id: 'create-orthogonal',
                 type: 'toggle',
-                label: 'Ortho',
+                label: t('Ortho'),
                 size: 'large',
                 props: { activeIcon: Aim, inactiveIcon: Pointer },
               },
               {
                 id: 'create-confirm',
                 type: 'button',
-                label: 'Confirm',
+                label: t('Confirm'),
                 size: 'large',
                 props: { icon: Position },
               },
@@ -868,7 +953,7 @@ const baseTabs: RibbonTabModel[] = [
       },
       {
         id: 'create-close',
-        title: 'Close',
+        title: t('Close'),
         priority: 1,
         enableGroupOverflow: false,
         collections: [
@@ -879,7 +964,7 @@ const baseTabs: RibbonTabModel[] = [
               {
                 id: 'close-contextual',
                 type: 'button',
-                label: 'Close',
+                label: t('Close'),
                 size: 'large',
                 props: { icon: Close },
               },
@@ -891,15 +976,15 @@ const baseTabs: RibbonTabModel[] = [
   },
   {
     id: 'chart-tools',
-    title: 'Chart Design',
-    visible: true,
+    title: t('Chart Design'),
+    visible: selectionContextOpen.value,
     contextual: true,
     contextualMode: 'selection',
     contextualColor: '#eebe77',
     groups: [
       {
         id: 'chart-style',
-        title: 'Chart Style',
+        title: t('Chart Style'),
         collections: [
           {
             id: 'chart-c1',
@@ -908,7 +993,7 @@ const baseTabs: RibbonTabModel[] = [
               {
                 id: 'chart-add-element',
                 type: 'button',
-                label: 'Add Chart Element',
+                label: t('Add Chart Element'),
                 size: 'large',
                 props: {
                   icon: CirclePlus,
@@ -919,7 +1004,7 @@ const baseTabs: RibbonTabModel[] = [
               {
                 id: 'chart-quick-layout',
                 type: 'button',
-                label: 'Quick Layout',
+                label: t('Quick Layout'),
                 size: 'large',
                 props: {
                   icon: MagicStick,
@@ -930,7 +1015,7 @@ const baseTabs: RibbonTabModel[] = [
               {
                 id: 'chart-switch-row-column',
                 type: 'button',
-                label: 'Switch Row/Column',
+                label: t('Switch Row/Column'),
                 size: 'large',
                 props: {
                   icon: Operation,
@@ -941,7 +1026,7 @@ const baseTabs: RibbonTabModel[] = [
               {
                 id: 'chart-select-data',
                 type: 'button',
-                label: 'Select Data',
+                label: t('Select Data'),
                 size: 'large',
                 props: {
                   icon: Files,
@@ -955,7 +1040,7 @@ const baseTabs: RibbonTabModel[] = [
       },
       {
         id: 'chart-close',
-        title: 'Close',
+        title: t('Close'),
         priority: 1,
         enableGroupOverflow: false,
         collections: [
@@ -966,7 +1051,7 @@ const baseTabs: RibbonTabModel[] = [
               {
                 id: 'close-contextual',
                 type: 'button',
-                label: 'Close',
+                label: t('Close'),
                 size: 'large',
                 props: { icon: Close },
               },
@@ -978,11 +1063,11 @@ const baseTabs: RibbonTabModel[] = [
   },
   {
     id: 'settings',
-    title: 'Settings',
+    title: t('Settings'),
     groups: [
       {
         id: 'appearance',
-        title: 'Appearance',
+        title: t('Appearance'),
         orientation: 'row',
         enableGroupOverflow: true,
         priority: 85,
@@ -995,21 +1080,22 @@ const baseTabs: RibbonTabModel[] = [
               {
                 id: 'theme',
                 type: 'segmented',
-                label: 'Theme',
+                label: t('Theme'),
                 hideLabel: true,
                 props: {
+                  modelValue: theme.value === 'dark' ? 'theme-dark' : 'theme-light',
                   options: [
                     {
-                      label: 'Light',
+                      label: t('Light'),
                       value: 'theme-light',
                       icon: Sunny,
-                      tooltip: 'Use light color theme',
+                      tooltip: t('Use light color theme'),
                     },
                     {
-                      label: 'Dark',
+                      label: t('Dark'),
                       value: 'theme-dark',
                       icon: Moon,
-                      tooltip: 'Use dark color theme',
+                      tooltip: t('Use dark color theme'),
                     },
                   ],
                 },
@@ -1017,24 +1103,25 @@ const baseTabs: RibbonTabModel[] = [
               {
                 id: 'ribbon-size',
                 type: 'segmented',
-                label: 'Ribbon Size',
+                label: t('Ribbon Size'),
                 hideLabel: true,
                 props: {
+                  modelValue: `size-${ribbonSize.value}`,
                   options: [
                     {
-                      label: 'Large',
+                      label: t('Large'),
                       value: 'size-large',
-                      tooltip: 'Large ribbon controls and labels',
+                      tooltip: t('Large ribbon controls and labels'),
                     },
                     {
-                      label: 'Default',
+                      label: t('Default'),
                       value: 'size-default',
-                      tooltip: 'Default ribbon control size',
+                      tooltip: t('Default ribbon control size'),
                     },
                     {
-                      label: 'Small',
+                      label: t('Small'),
                       value: 'size-small',
-                      tooltip: 'Compact ribbon controls and labels',
+                      tooltip: t('Compact ribbon controls and labels'),
                     },
                   ],
                 },
@@ -1042,8 +1129,9 @@ const baseTabs: RibbonTabModel[] = [
               {
                 id: 'grid-snap',
                 type: 'toggle',
-                label: 'Grid Snap',
+                label: t('Grid Snap'),
                 props: {
+                  modelValue: gridSnap.value,
                   activeValue: 'grid-snap-on',
                   inactiveValue: 'grid-snap-off',
                   activeIcon: Aim,
@@ -1056,7 +1144,7 @@ const baseTabs: RibbonTabModel[] = [
       },
     ],
   },
-]
+])
 
 const zhCNMap: Record<string, string> = {
   Home: '开始',
@@ -1208,75 +1296,6 @@ const translate = (value?: string) => {
   if (!value) return value
   if (language.value !== 'zh-CN') return value
   return zhCNMap[value] ?? value
-}
-
-function resolveAppearanceModelValue(
-  itemId: string,
-): string | boolean | undefined {
-  switch (itemId) {
-    case 'theme':
-      return theme.value === 'dark' ? 'theme-dark' : 'theme-light'
-    case 'ribbon-size':
-      return `size-${ribbonSize.value}`
-    case 'grid-snap':
-      return gridSnap.value
-    default:
-      return undefined
-  }
-}
-
-function translateRecordStrings(
-  value?: Record<string, unknown>,
-): Record<string, unknown> | undefined {
-  if (!value) return value
-  return Object.fromEntries(
-    Object.entries(value).map(([key, entry]) => [
-      key,
-      typeof entry === 'string' ? translate(entry) : entry,
-    ]),
-  )
-}
-
-function translateGalleryCategories(value: unknown): unknown {
-  if (!Array.isArray(value)) return value
-  return value.map((category) => {
-    if (!category || typeof category !== 'object') return category
-    const categoryRecord = category as Record<string, unknown>
-    return {
-      ...categoryRecord,
-      title:
-        typeof categoryRecord.title === 'string'
-          ? translate(categoryRecord.title)
-          : categoryRecord.title,
-      items: Array.isArray(categoryRecord.items)
-        ? categoryRecord.items.map((galleryItem) => {
-          if (!galleryItem || typeof galleryItem !== 'object')
-            return galleryItem
-          const galleryItemRecord = galleryItem as Record<string, unknown>
-          return {
-            ...galleryItemRecord,
-            label:
-              typeof galleryItemRecord.label === 'string'
-                ? translate(galleryItemRecord.label)
-                : galleryItemRecord.label,
-          }
-        })
-        : categoryRecord.items,
-    }
-  })
-}
-
-function resolveInputNumberModelValue(itemId: string): number | undefined {
-  switch (itemId) {
-    case 'array-count':
-      return arrayCount.value
-    case 'array-spacing':
-      return arraySpacing.value
-    case 'array-angle':
-      return arrayAngle.value
-    default:
-      return undefined
-  }
 }
 
 const cadColorOptions = computed<MlDemoCadDropdownOption[]>(() => [
@@ -1434,139 +1453,21 @@ const cadHatchOptions = computed(() => [
     command: 'hatch-pattern-brick',
   },
 ])
+let drawingNumber = 1;
 
-function resolveCustomComponentProps(
-  itemId: string,
-): Record<string, unknown> | undefined {
-  switch (itemId) {
-    case 'entity-color':
-      return {
-        title: translate('Color') ?? 'Color',
-        modelValue: entityColor.value,
-        options: cadColorOptions.value,
-      }
-    case 'entity-line-type':
-      return {
-        title: translate('Line Type') ?? 'Line Type',
-        modelValue: entityLineType.value,
-        options: cadLineTypeOptions.value,
-      }
-    case 'entity-line-weight':
-      return {
-        title: translate('Line Weight') ?? 'Line Weight',
-        modelValue: entityLineWeight.value,
-        options: cadLineWeightOptions.value,
-      }
-    case 'hatch-pattern':
-      return {
-        title: translate('Hatch Pattern') ?? 'Hatch Pattern',
-        modelValue: hatchPattern.value,
-        options: cadHatchOptions.value,
-      }
-    default:
-      return undefined
-  }
+const drawings = [ "wall.dwg.pb","Drawing4.dxf.pb", "S70-04 通信电缆敷设图.dxf.pb"] //, box.dwg, glow.dxf
+//TODO: 目前的做法是每次新建一个tab就加载一个dwg文件，后续可以改成下载好文件后再加载，或者新建tab时先不加载文件，等用户切换到该tab时再加载
+const openLocalDrawing = () => {
+  drawingNumber++
+  const drawingName = drawings[(drawingNumber - 1) % 2]
+  const file = new File([""], drawingName)
+  addDrawingTab(file, drawingName)
 }
-
-const tabs = computed<RibbonTabModel[]>(() =>
-  baseTabs.map((tab) => ({
-    ...tab,
-    visible:
-      tab.id === 'create-tools'
-        ? createContextOpen.value
-        : tab.id === 'chart-tools'
-          ? selectionContextOpen.value
-          : tab.visible,
-    title: translate(tab.title) ?? tab.title,
-    contextualTitle: translate(tab.contextualTitle),
-    groups: tab.groups?.map((group) => ({
-      ...group,
-      title: translate(group.title) ?? group.title,
-      collections: group.collections?.map((collection) => ({
-        ...collection,
-        items: collection.items.map((item) => {
-          const options = Array.isArray(item.props?.options)
-            ? item.props.options.map((option) => {
-              if (!option || typeof option !== 'object') return option
-              const optionRecord = option as Record<string, unknown>
-              const optionLabel =
-                typeof optionRecord.label === 'string'
-                  ? translate(optionRecord.label)
-                  : undefined
-              const optionTooltip =
-                typeof optionRecord.tooltip === 'string'
-                  ? translate(optionRecord.tooltip)
-                  : undefined
-              return {
-                ...optionRecord,
-                ...(optionLabel ? { label: optionLabel } : {}),
-                ...(optionTooltip ? { tooltip: optionTooltip } : {}),
-              }
-            })
-            : item.props?.options
-          const componentProps = {
-            ...(translateRecordStrings(
-              item.props?.componentProps as Record<string, unknown> | undefined,
-            ) ?? {}),
-            ...(resolveCustomComponentProps(item.id) ?? {}),
-          }
-          const modelValue = resolveAppearanceModelValue(item.id)
-          const resolvedModelValue =
-            resolveInputNumberModelValue(item.id) ?? modelValue
-          const categories = translateGalleryCategories(item.props?.categories)
-          const galleryDisplayProps =
-            item.id === 'visual-style-gallery'
-              ? {
-                modelValue: visualStyle.value,
-                collapsed: isVisualStyleGalleryCollapsed.value,
-              }
-              : item.id === 'inline-limit-demo-gallery'
-                ? { modelValue: inlineLimitDemoStyle.value }
-                : undefined
-          const nextProps = item.props
-            ? {
-              ...item.props,
-              options,
-              ...(categories ? { categories } : {}),
-              componentProps,
-              ...galleryDisplayProps,
-            }
-            : options || componentProps || galleryDisplayProps
-              ? { options, componentProps, ...galleryDisplayProps }
-              : undefined
-          return {
-            ...item,
-            label:
-              typeof item.label === 'string'
-                ? translate(item.label)
-                : item.label,
-            tooltip:
-              typeof item.tooltip === 'string'
-                ? translate(item.tooltip)
-                : item.tooltip,
-            props:
-              resolvedModelValue === undefined
-                ? nextProps
-                : { ...(nextProps ?? {}), modelValue: resolvedModelValue },
-          }
-        }),
-      })),
-      footerMenuItems: group.footerMenuItems?.map((item) => ({
-        ...item,
-        label:
-          typeof item.label === 'string' ? translate(item.label) : item.label,
-        tooltip:
-          typeof item.tooltip === 'string'
-            ? translate(item.tooltip)
-            : item.tooltip,
-      })),
-    })),
-  })),
-)
 
 const fileMenuItems = computed(() => [
   { id: 'new', label: translate('New') ?? 'New' },
   { id: 'open', label: translate('Open') ?? 'Open' },
+  { id: 'openlocal', label: translate('Open Local') ?? '打开文件-本地测试用', onClick:openLocalDrawing },
   { id: 'save', label: translate('Save') ?? 'Save' },
 ])
 
@@ -1838,7 +1739,6 @@ const handleTabsEdit = (
       activeDrawingTab.value = 1
     }
 
-
     drawingTabs.value.splice(index, 1);
   }
 }
@@ -1933,7 +1833,7 @@ const addDrawingTab = (file: File, filename: string) => {
   display: flex;
   flex-direction: column;
   text-align: left;
-  color: black;
+  color: white;
   font-size: 20px;
   line-height: 30px;
   /*行距*/
